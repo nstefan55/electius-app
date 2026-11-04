@@ -56,6 +56,8 @@ demo-user-seed.ts
 !.claude/agents/pr-reviewer.md
 !.claude/agents/auth-auditor.md
 !.claude/agents/ui-reviewer.md
+# Project-wide Claude Code settings (permission mode) are shared deliberately.
+!.claude/settings.json
 CLAUDE.md
 AGENTS.md
 !context/*
