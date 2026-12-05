@@ -1,6 +1,6 @@
 {
   "name": "electius",
-  "version": "0.9.89",
+  "version": "0.9.90",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -70,6 +70,12 @@
   },
   "overrides": {
     "deepmerge-ts": "^8.0.2",
-    "mysql2": "^3.24.2"
+    "mysql2": "^3.24.2",
+    "@prisma/config": {
+      "effect": "^3.22.1"
+    },
+    "@sentry/bundler-plugins": {
+      "glob": "^14.0.6"
+    }
   }
 }
