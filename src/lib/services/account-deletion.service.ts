@@ -77,8 +77,8 @@ export async function deletionGate(user: {
 }
 
 // BetterAuthov interni oblik, ne javni izvoz: node_modules/better-auth/dist/
-// api/routes/update-user.mjs:321 (upis) i :390 (potrošnja), provjereno na
-// better-auth 1.7.2.
+// api/routes/update-user.mjs:331 (upis) i :243 (potrošnja), provjereno na
+// better-auth 1.7.32.
 // ⚠ Preimenovanje u novoj verziji tiho gasi OBOJE: kartica nikad ne bi
 // pokazala "pending", a "Odustani od brisanja" bi javio uspjeh dok poveznica
 // iz e-pošte i dalje radi. Ponovi korak 6 žive provjere (§10) pri svakom
@@ -87,7 +87,7 @@ export const DELETE_TOKEN_PREFIX = "delete-account-";
 
 /** Postoji li neistekli zahtjev za brisanje ovog korisnika. */
 export async function hasPendingDeletionRequest(userId: string): Promise<boolean> {
-  // value = userId je BetterAuthov upis (update-user.mjs:320); tuđi zahtjev
+  // value = userId je BetterAuthov upis (update-user.mjs:330); tuđi zahtjev
   // ovdje nije neizreciv slučajno nego po konstrukciji — tablica nema strani
   // ključ, pa je uvjet u WHERE jedino vlasništvo koje postoji.
   const row = await prisma.verificationToken.findFirst({
