@@ -1,13 +1,17 @@
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
-import {
-  accountSchema,
-  sessionSchema,
-  userSchema,
-  verificationSchema,
-} from "@better-auth/core/db";
 import { describe, expect, it } from "vitest";
+
+// Core razriješen iz better-autha, ne s vrha node_modules: @better-auth/stripe drži
+// vlastiti stariji core, pa je statički import testirao 1.7.2 dok se izvršavao 1.7.14+.
+const coreDb = createRequire(join(process.cwd(), "node_modules", "better-auth", "package.json"))
+  .resolve("@better-auth/core/db");
+const { accountSchema, sessionSchema, userSchema, verificationSchema } = await import(
+  pathToFileURL(coreDb).href
+);
 
 // Čuvar protiv tihog razilaženja sheme s BetterAuthom.
 //
@@ -25,16 +29,29 @@ import { describe, expect, it } from "vitest";
 
 const SCHEMA = readFileSync(join(process.cwd(), "prisma", "schema.prisma"), "utf8");
 
-/** Imena polja jednog Prisma modela. */
-function prismaFields(model: string): string[] {
+/** Retci polja jednog Prisma modela. */
+function prismaFieldLines(model: string): string[] {
   const block = SCHEMA.match(new RegExp(`model\\s+${model}\\s*\\{([\\s\\S]*?)\\n\\}`));
   if (!block) throw new Error(`model ${model} nije pronađen u schema.prisma`);
   return block[1]
     .split(/\r?\n/)
     .map((l) => l.trim())
-    .filter((l) => l && !l.startsWith("//") && !l.startsWith("@@"))
-    .map((l) => l.split(/\s+/)[0]!)
-    .filter(Boolean);
+    .filter((l) => l && !l.startsWith("//") && !l.startsWith("@@"));
+}
+
+/** Imena polja jednog Prisma modela. */
+function prismaFields(model: string): string[] {
+  return prismaFieldLines(model).map((l) => l.split(/\s+/)[0]!);
+}
+
+/** Polja koja insert mora navesti: obavezna, bez zadane vrijednosti, nisu relacija. */
+function prismaRequiredOnInsert(model: string): string[] {
+  return prismaFieldLines(model)
+    .filter((l) => {
+      const type = l.split(/\s+/)[1] ?? "";
+      return !type.endsWith("?") && !type.endsWith("[]") && !/@default|@updatedAt|@relation/.test(l);
+    })
+    .map((l) => l.split(/\s+/)[0]!);
 }
 
 /** Polja koja BetterAuth deklarira za svoj temeljni model. */
@@ -64,9 +81,15 @@ describe("Prisma schema covers better-auth's core models", () => {
     },
   );
 
-  it("Account carries issuer — the field whose absence broke sign-in on 1.7.2", () => {
-    // Imenovana tvrdnja uz tablicu gore: ovaj je stupac razlog postojanja testa,
-    // pa mora pasti pod vlastitim imenom ako ga netko ukloni.
-    expect(prismaFields("Account")).toContain("issuer");
-  });
+  it.each(MODELS)(
+    "$prisma requires on insert only fields better-auth writes for $core",
+    ({ prisma, schema }) => {
+      const declared = new Set(coreFields(schema));
+      const extra = prismaRequiredOnInsert(prisma).filter((f) => !declared.has(f));
+
+      // Ako ovo padne: knjižnica je polje izbacila, a mi ga i dalje tražimo, pa
+      // svaki insert pada ("Argument `issuer` is missing", 1.7.3+). Učini ga opcionalnim.
+      expect(extra).toEqual([]);
+    },
+  );
 });
